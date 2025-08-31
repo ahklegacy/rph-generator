@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generator RPH PJPK Tingkatan 1 — V9.6 (Fix autoFillOKFromSP)</title>
+<style>
+:root{ --bg:#f6f7fb;--card:#ffffff;--ink:#1f2937;--muted:#6b7280;--brand:#2563eb;--ok:#16a34a;--line:#e5e7eb }
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu;background:var(--bg);color:var(--ink)}
+header{padding:22px 16px;text-align:center}
+header h1{margin:0 0 6px;font-size:22px}
+header p{margin:0;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 46px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:1000px){.grid{grid-template-columns:440px 1fr}}
+
+.card{background:var(--card);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.06);padding:16px}
+.card h2{margin:4px 0 12px;font-size:16px}
+label{display:block;font-weight:600;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:88px}
+select[multiple]{min-height:180px}
+small.muted{color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+.primary{background:var(--brand);color:#fff}
+.ok{background:var(--ok);color:#fff}
+.muted{background:#f3f4f6;color:#111}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.pill{display:inline-block;border:1px dashed #94a3b8;border-radius:999px;padding:2px 8px;margin:0 6px 6px 0;color:#334155;background:#f8fafc}
+
+/* SK/SP */
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fff}
+legend{padding:0 8px;color:#111827;font-weight:700}
+.list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;padding-right:4px}
+.sk-row{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+.sp-row{display:flex;align-items:flex-start;gap:8px}
+.sp-label{flex:1;line-height:1.45}
+input[type="checkbox"]{width:16px;height:16px;margin-top:2px;vertical-align:middle}
+
+/* kanan (output) */
+#suggestions{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:720px){#suggestions{grid-template-columns:1fr 1fr}}
+.suggest{border:1px solid var(--line);border-radius:12px;padding:12px}
+.suggest h4{margin:0 0 6px}
+#output{background:var(--card);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.06);padding:20px;min-height:140px}
+#output h2{margin-top:0}
+#output ul{margin:6px 0 6px 18px}
+.tag{display:inline-block;background:#eef2ff;color:#1e40af;padding:2px 8px;border-radius:999px;font-size:12px;margin-right:6px}
+
+/* lock state */
+.lock{border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;padding:16px;color:#334155}
+.lock h3{margin:0 0 6px}
+.hidden{display:none}
+
+/* table kecil untuk CL */
+table{width:100%;border-collapse:collapse;margin:8px 0}
+th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{background:#f3f4f6}
+optgroup[label]{font-style:normal;font-weight:700;color:#111}
+</style>
+</head>
+<body>
+<header>
+  <h1>Generator RPH PJPK Tingkatan 1 — V9.6</h1>
+  <p>23 Elemen • DSKP PJPK T1 (PJ & PK, SK/SP) • Objektif/Kriteria auto • CL baharu + Auto-Disaran • Bank Aktiviti • Huraian Auto • Word export</p>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- KIRI -->
+    <section class="card">
+      <h2>Butiran Asas</h2>
+      <label>Mata Pelajaran</label>
+      <input id="mataPelajaran" value="Pendidikan Jasmani & Pendidikan Kesihatan">
+
+      <div class="row">
+        <div>
+          <label>Kelas</label>
+          <input id="kelas" placeholder="Tingkatan 1 X">
+        </div>
+        <div>
+          <label>Tarikh / Hari</label>
+          <input id="tarikh" placeholder="dd/mm/yyyy (Hari)">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Bilangan Pelajar</label>
+          <input id="bilPelajar" placeholder="30">
+        </div>
+        <div>
+          <label>Masa (minit)</label>
+          <input id="masa" placeholder="60">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Jam Kelas Beroperasi (opsyenal)</label>
+          <input id="jam" placeholder="7:30–1:30 (Isn–Jum)">
+        </div>
+        <div>
+          <label>Set Induksi — Ucapan</label>
+          <select id="greeting">
+            <option value="auto">Auto ikut masa</option>
+            <option value="pagi">Selamat pagi/Salam Sejahtera</option>
+            <option value="petang">Selamat petang/Salam Sejahtera</option>
+            <option value="sejahtera">Salam Sejahtera</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <h2>Pilih Komponen & Unit (DSKP PJPK T1)</h2>
+      <div class="row">
+        <div>
+          <label>Komponen</label>
+          <select id="komponen">
+            <option value="PJ">Pendidikan Jasmani</option>
+            <option value="PK">Pendidikan Kesihatan</option>
+          </select>
+        </div>
+        <div>
+          <label>Unit / Bidang</label>
+          <select id="unit"></select>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <h2>Standard Kandungan & Standard Pembelajaran</h2>
+      <small class="muted">Tandakan SP yang diajar pada hari ini. “Pilih semua SP” pada setiap SK jika perlu.</small>
+      <div id="sksp"></div>
+
+      <div class="hr"></div>
+      <h2>Objektif Pembelajaran & Kriteria Kejayaan (Auto dari SP)</h2>
+      <label>Objektif Pembelajaran</label>
+      <textarea id="objektif" placeholder="Akan dijana automatik daripada SP yang dipilih."></textarea>
+      <label>Kriteria Kejayaan</label>
+      <textarea id="kejayaan" placeholder="Akan dijana automatik daripada SP yang dipilih."></textarea>
+
+      <div class="hr"></div>
+      <label>Pengetahuan Sedia Ada Murid</label>
+      <textarea id="pengetahuan" placeholder="Contoh: pengalaman asas permainan/aktiviti fizikal; pengetahuan keselamatan asas; istilah PJPK."></textarea>
+
+      <div class="hr"></div>
+      <div class="row">
+        <div>
+          <label>Struktur Koperatif (CL)</label>
+          <select id="cl" multiple size="12"></select>
+          <small class="muted">Tersusun: Disaran untuk unit ini → Lain-lain.</small>
+        </div>
+        <div>
+          <label>Aktiviti Utama (bank aktiviti)</label>
+          <select id="aktiviti" multiple size="12"></select>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+      <h2>Pembelajaran Terbeza (untuk #23 Tindakan Susulan)</h2>
+      <small class="muted">Auto dijana; boleh sunting.</small>
+      <label>Pemulihan</label>
+      <textarea id="pemulihan" placeholder="Lembaran berpandu; stesen kemahiran aras rendah; demonstrasi langkah demi langkah."></textarea>
+      <label>Pengayaan</label>
+      <textarea id="pengayaan" placeholder="Cabaran taktikal/projek mini; variasi bentuk permainan; peranan jurulatih muda."></textarea>
+      <label>Keperluan Khas</label>
+      <textarea id="khas" placeholder="Arahan ringkas bergambar; masa fleksibel; saiz gelanggang peribadikan; rakan pembimbing."></textarea>
+
+      <div class="hr"></div>
+      <label>Rumusan & Penutup (opsyenal — auto jika kosong)</label>
+      <textarea id="penutup" placeholder="Ringkasan dapatan, perkaitan keselamatan & nilai, tugasan akhir."></textarea>
+
+      <label>Refleksi Guru</label>
+      <textarea id="refleksi" placeholder="Contoh: 5 murid perlukan bimbingan imbangan; kuatkan peraturan keselamatan pada seterusnya."></textarea>
+
+      <div class="btns">
+        <button class="primary" id="gen">Jana RPH (23 Elemen)</button>
+        <button class="ok" id="btnWord">Muat Turun Word</button>
+      </div>
+      <small class="muted">Objektif & Kriteria akan dikemas kini automatik apabila cikgu ubah pilihan SK/SP (boleh disunting selepas dijana).</small>
+    </section>
+
+    <!-- KANAN -->
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h2>Cadangan Aktiviti & CL</h2>
+        <button class="muted" id="resuggest">Muat Semula Cadangan</button>
+      </div>
+      <div id="suggestions"></div>
+      <div class="hr"></div>
+      <h2>Pratonton RPH</h2>
+
+      <div id="locked" class="lock">
+        <h3>🔒 Pratonton dikunci</h3>
+        <p>Tekan <b>“Jana RPH (23 Elemen)”</b> untuk memaparkan RPH.</p>
+        <ul>
+          <li>Pilih Komponen & Unit, kemudian tandakan SP yang diajar.</li>
+          <li>Objektif & kriteria diisi automatik dari SP.</li>
+          <li>Selepas dijana, boleh eksport Word.</li>
+        </ul>
+      </div>
+
+      <div id="output" class="hidden"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ================== DSKP PJPK Tingkatan 1 ================== */
+/* — Komponen Pendidikan Jasmani: 8 bidang kemahiran + 1 kecergasan — */
+const DSKP_PJ = {
+  "J1":{ section:"PJ — Gimnastik Asas", sks:{
+    "1.0":{ title:"Kemahiran lantunan/layangan & bentuk badan", sp:[
+      {code:"GIM.1.1",desc:"melakukan bentuk badan tuck, pike dan straddle semasa layangan"},
+      {code:"GIM.1.2",desc:"melakukan putaran asas semasa layangan dan lantunan"},
+      {code:"GIM.1.3",desc:"mereka cipta rutin ringkas yang menggabungkan lantunan, bentuk badan dan putaran"},
+      {code:"GIM.1.4",desc:"mempersembahkan rutin yang direka dengan kawalan dan irama"}
+    ]},
+    "2.0":{ title:"Konsep pergerakan & prinsip mekanik", sp:[
+      {code:"GIM.2.1",desc:"menyatakan postur yang sesuai untuk kawalan badan semasa layangan"},
+      {code:"GIM.2.2",desc:"menerangkan mekanik lakuan untuk menghasilkan lantunan yang tinggi dan selamat"},
+      {code:"GIM.2.3",desc:"mengenal pasti ketinggian layangan sesuai untuk putaran dan bentuk badan"}
+    ]},
+    "5.0":{ title:"Keselamatan, tanggungjawab & etika", sp:[
+      {code:"GIM.5.1",desc:"mematuhi langkah keselamatan, peralatan dan kawasan aktiviti"},
+      {code:"GIM.5.2",desc:"berkomunikasi dan bekerjasama dalam kumpulan semasa latihan/persembahan"},
+      {code:"GIM.5.3",desc:"memaparkan semangat kesukanan dan permainan bersih (fair play)"}
+    ]}
+  }},
+  "J2":{ section:"PJ — Pergerakan Berirama", sks:{
+    "1.0":{ title:"Pergerakan mengikut muzik (tarian tradisional/etnik)", sp:[
+      {code:"RIR.1.1",desc:"mereka cipta frasa gerak kreatif 8 kiraan mengikut muzik yang didengar"},
+      {code:"RIR.1.2",desc:"melakukan langkah asas joget dan sumazau dengan tempo yang tepat"},
+      {code:"RIR.1.3",desc:"membina rutin tarian menggunakan langkah joget/sumazau dan mempersembahkannya"}
+    ]},
+    "2.0":{ title:"Konsep pergerakan dan nilai estetika", sp:[
+      {code:"RIR.2.1",desc:"memerihalkan pergerakan lokomotor & bukan lokomotor dan konsep ruang/aras/arah"},
+      {code:"RIR.2.2",desc:"menjelaskan perkaitan konsep pergerakan dengan nilai estetika rutin yang direka"}
+    ]},
+    "5.0":{ title:"Pengurusan & keselamatan persembahan", sp:[
+      {code:"RIR.5.1",desc:"mematuhi etika, giliran dan keselamatan ruang semasa persembahan berkumpulan"}
+    ]}
+  }},
+  "J3":{ section:"PJ — Kategori Serangan: Bola Sepak", sks:{
+    "1.0":{ title:"Kemahiran asas & aplikasi taktikal", sp:[
+      {code:"BS.1.1",desc:"melakukan kawalan, hantaran, rembatan dan gerak kaki asas dengan betul"},
+      {code:"BS.1.2",desc:"mengaplikasi prinsip ruang, sokongan dan peralihan dalam permainan ubah suai"}
+    ]},
+    "2.0":{ title:"Pengetahuan permainan & peraturan", sp:[
+      {code:"BS.2.1",desc:"menyatakan peraturan asas dan peranan posisi dalam pasukan"}
+    ]},
+    "5.0":{ title:"Keselamatan & etika sukan", sp:[
+      {code:"BS.5.1",desc:"mematuhi keselamatan, komunikasi berkesan dan permainan bersih"}
+    ]}
+  }},
+  "J4":{ section:"PJ — Kategori Serangan: Bola Jaring", sks:{
+    "1.0":{ title:"Kemahiran asas & aplikasi taktikal", sp:[
+      {code:"BJ.1.1",desc:"melakukan hantaran, tangkapan, pivot dan lontaran ke gelung dengan teknik betul"},
+      {code:"BJ.1.2",desc:"mengaplikasi prinsip ruang, tanda (marking) dan sokongan dalam permainan ubah suai"}
+    ]},
+    "2.0":{ title:"Pengetahuan permainan & peraturan", sp:[
+      {code:"BJ.2.1",desc:"menyatakan kawasan pergerakan mengikut posisi dan peraturan asas"}
+    ]},
+    "5.0":{ title:"Keselamatan & etika sukan", sp:[
+      {code:"BJ.5.1",desc:"mematuhi keselamatan, komunikasi berkesan dan permainan bersih"}
+    ]}
+  }},
+  "J5":{ section:"PJ — Kategori Jaring: Bola Tampar", sks:{
+    "1.0":{ title:"Kemahiran asas & permainan", sp:[
+      {code:"BT.1.1",desc:"melakukan servis bawah, passing (bump) dan set asas"},
+      {code:"BT.1.2",desc:"mengaplikasi penempatan ruang dan giliran servis dalam permainan ubah suai"}
+    ]},
+    "2.0":{ title:"Peraturan & keselamatan", sp:[
+      {code:"BT.2.1",desc:"mematuhi peraturan asas (rotasi, sentuhan, sempadan) dan keselamatan kawasan"}
+    ]},
+    "5.0":{ title:"Kerjasama & etika", sp:[
+      {code:"BT.5.1",desc:"berkomunikasi dan bekerjasama dalam pasukan secara positif"}
+    ]}
+  }},
+  "J6":{ section:"PJ — Kategori Jaring: Badminton", sks:{
+    "1.0":{ title:"Kemahiran pukulan & permainan", sp:[
+      {code:"BD.1.1",desc:"melakukan servis, clear, drop/drive asas dengan pegangan dan tapak kaki betul"},
+      {code:"BD.1.2",desc:"mengaplikasi arah dan penempatan pukulan untuk memenangi rally"}
+    ]},
+    "2.0":{ title:"Peraturan & skor", sp:[
+      {code:"BD.2.1",desc:"mematuhi sistem skor 21 mata, giliran servis dan sempadan gelanggang"}
+    ]},
+    "5.0":{ title:"Etika & keselamatan", sp:[
+      {code:"BD.5.1",desc:"menjaga keselamatan peralatan/ruang dan mempamerkan permainan bersih"}
+    ]}
+  }},
+  "J7":{ section:"PJ — Olahraga Asas", sks:{
+    "1.0":{ title:"Teknik acara terpilih", sp:[
+      {code:"OA.1.1",desc:"melaksanakan teknik asas larian pecut/berganti, lompat tinggi, dan lontar peluru"},
+      {code:"OA.1.2",desc:"mengikut urutan lakuan yang betul bagi setiap acara dengan konsisten"}
+    ]},
+    "2.0":{ title:"Mekanisme & keselamatan", sp:[
+      {code:"OA.2.1",desc:"menjelaskan irama langkah/sudut pelepasan dan keselamatan kawasan/peralatan"}
+    ]},
+    "5.0":{ title:"Etika penyertaan", sp:[
+      {code:"OA.5.1",desc:"mematuhi giliran, isyarat pegawai dan semangat kesukanan"}
+    ]}
+  }},
+  "J8":{ section:"PJ — Rekreasi dan Kesenggangan", sks:{
+    "1.0":{ title:"Aktiviti rekreasi/perm. tradisional", sp:[
+      {code:"RK.1.1",desc:"melaksanakan aktiviti seperti frisbee/sepak raga ratus/tali aras rendah mengikut peraturan"},
+      {code:"RK.1.2",desc:"membuat keputusan dan bekerjasama untuk capai objektif aktiviti"}
+    ]},
+    "2.0":{ title:"Pengurusan risiko & keselamatan", sp:[
+      {code:"RK.2.1",desc:"mengenal pasti risiko kawasan dan mematuhi garis panduan keselamatan"}
+    ]},
+    "5.0":{ title:"Nilai & sosial", sp:[
+      {code:"RK.5.1",desc:"menunjukkan sikap prihatin, tanggungjawab kendiri dan interaksi positif"}
+    ]}
+  }},
+  "J9":{ section:"PJ — Kecergasan Fizikal Berdasarkan Kesihatan (KFBK)", sks:{
+    "1.0":{ title:"Komponen & latihan kecergasan", sp:[
+      {code:"KF.1.1",desc:"menjalankan aktiviti meningkatkan kapasiti aerobik (lari berterusan/selang)"},
+      {code:"KF.1.2",desc:"melaksanakan latihan kelenturan, daya tahan dan kekuatan otot secara tekal"},
+      {code:"KF.1.3",desc:"menjelaskan komposisi badan dan amalan gaya hidup sihat"},
+      {code:"KF.1.4",desc:"mengaplikasi prinsip FITT dalam pelan latihan ringkas"}
+    ]},
+    "SEGAK":{ title:"Pentaksiran Kecergasan (SEGAK)", sp:[
+      {code:"SEGAK.1",desc:"melaksanakan komponen SEGAK mengikut prosedur dan merekod keputusan"}
+    ]},
+    "5.0":{ title:"Amalan keselamatan & etika", sp:[
+      {code:"KF.5.1",desc:"mematuhi keselamatan, pemanasan/pendinginan dan rekod latihan peribadi"}
+    ]}
+  }}
+};
+
+/* — Komponen Pendidikan Kesihatan — */
+const DSKP_PK = {
+  "K1":{ section:"PK — PEERS (Pendidikan Kesihatan Reproduktif & Sosial)", sks:{
+    "1.0":{ title:"Literasi kesihatan & kemahiran psikososial PEERS", sp:[
+      {code:"PE.1.0",desc:"KESIHATAN DIRI & REPRODUKTIF: kebersihan diri, perubahan akil baligh, tanggungjawab diri"},
+      {code:"PE.2.0",desc:"KESIHATAN DIRI & REPRODUKTIF (lanjutan): penjagaan organ reproduktif & penjagaan diri"},
+      {code:"PE.3.0",desc:"PENYALAHGUNAAN BAHAN: risiko rokok/vape/alkohol/dadah dan kemahiran penolakan"},
+      {code:"PE.4.0",desc:"PENGURUSAN MENTAL & EMOSI: stres, daya tindak, sokongan & rujukan"},
+      {code:"PE.5.0",desc:"KEKELUARGAAN: peranan ahli keluarga, hormat & tanggungjawab"},
+      {code:"PE.6.0",desc:"PERHUBUNGAN: persahabatan, batas sosial, persetujuan & keselamatan digital"},
+      {code:"PE.7.0",desc:"PENYAKIT: berjangkit/tidak berjangkit, pencegahan, kebersihan & imunisasi asas"},
+      {code:"PE.8.0",desc:"KESELAMATAN: di rumah, sekolah, jalan raya, rekreasi & siber; pertimbangan risiko"}
+    ]}
+  }},
+  "K2":{ section:"PK — Pemakanan", sks:{
+    "1.0":{ title:"Pemilihan makanan sihat & perancangan menu", sp:[
+      {code:"MK.1.1",desc:"menjelaskan prinsip Pinggan Sihat dan keperluan pemakanan remaja"},
+      {code:"MK.1.2",desc:"mentafsir label makanan dan membuat pilihan lebih sihat"},
+      {code:"MK.1.3",desc:"merancang menu seimbang & hidrasi menyokong aktiviti fizikal"}
+    ]},
+    "5.0":{ title:"Amalan & etika kesihatan", sp:[
+      {code:"MK.5.1",desc:"mengamalkan pembaziran sifar/berkhemah kewangan makanan secara beretika"}
+    ]}
+  }},
+  "K3":{ section:"PK — Pertolongan Cemas", sks:{
+    "1.0":{ title:"DRABC & tindak balas kecemasan asas", sp:[
+      {code:"PC.1.1",desc:"mempraktikkan DRABC dan langkah keselamatan diri/orang lain"},
+      {code:"PC.1.2",desc:"mengurus luka ringan, terseliuh, pendarahan kecil dan keletihan/haba"},
+      {code:"PC.1.3",desc:"mengetahui bila dan bagaimana mendapatkan bantuan profesional"}
+    ]},
+    "5.0":{ title:"Keselamatan & empati", sp:[
+      {code:"PC.5.1",desc:"memaparkan empati dan rekod insiden ringkas selepas bantuan diberikan"}
+    ]}
+  }}
+};
+
+/* Gabung untuk akses seragam */
+const DSKP = { ...DSKP_PJ, ...DSKP_PK };
+
+/* ====== Cooperative Learning (14 struktur baharu + sedia ada) ====== */
+const CL_LIBRARY = [
+  {name:"Kongsi-Bergilir (Share-N-Turns)", purpose:"Tingkatkan idea & perkongsian berstruktur", steps:"Guru beri soalan → murid jawab secara bergilir (lisan/bertulis)."},
+  {name:"Saya-Dua-Semua (One-Two-Group)", purpose:"Perkongsian berstruktur & beri pendapat", steps:"Fikir sendiri → bincang berpasangan → kongsi dalam kumpulan."},
+  {name:"Lihat-Fikir-Komen (Look-Think-Comment)", purpose:"Maklum balas rakan & kemahiran soal jawab", steps:"Hasil kerja dipamer → kumpulan lain beri komen → baiki hasil."},
+  {name:"Kongsi-Pendapat (Show-Your-View)", purpose:"Galak murid beri pendapat", steps:"Soalan tertutup → murid pilih (setuju/tidak) → tunjuk isyarat & hujah ringkas."},
+  {name:"Utara-Selatan (North-To-South)", purpose:"Berpendapat & proses idea", steps:"Kenyataan diberi → murid bergerak (Setuju/Neutral/Tidak) → bincang alasan."},
+  {name:"4-Paksi-Pendapat (News-And-Views)", purpose:"Capai persetujuan berdasar pilihan", steps:"4 pilihan respons (U-S-B-T) → murid bergerak → bincang → bentang."},
+  {name:"Saya-Kongsi-Sepakat (Mine-And-Combine)", purpose:"Hasilkan idea & capai persetujuan", steps:"Isi bahagian Mine → kongsi kumpulan → pilih/gabung idea di Combine."},
+  {name:"Kotak-Ilmu (Find-A-Treasure)", purpose:"Aktifkan pengetahuan lalu & refleksi", steps:"Jawab soalan → masukkan ke bekas → tukar bekas → jawab → semak terbaik."},
+  {name:"Kad-Cabaran (Team-Card-Challenge)", purpose:"Persetujuan & proses idea adil", steps:"A baca kad → B jawab → C setuju/tidak → D simpulkan → giliran bergilir."},
+  {name:"Kembara-Atau-Kekal (Room-Or-Remain)", purpose:"Menyoal & refleksi silang kumpulan", steps:"Sebahagian 'Kembara' & 'Kekal' → kongsi → baiki."},
+  {name:"Kredit-Berbual (Token-Talk-Time)", purpose:"Bicara adil & terkawal", steps:"Setiap murid ada token; bercakap bila guna token."},
+  {name:"Tulis-Cepat² (Idea-Rush)", purpose:"Hasilkan banyak idea pantas", steps:"Tulis idea pantas pada kertas kecil → baca kuat → susun."},
+  {name:"Misi-Memburu (On-A-Mission)", purpose:"Proses idea berstruktur", steps:"Cari rakan untuk jawab bahagian soalan → lengkap misi → bentang."},
+  {name:"Soal-Dan-Bimbing (Question-N-Coach)", purpose:"Latih soal jawab & bimbingan rakan", steps:"Seorang menyoal, seorang membimbing → tukar peranan → kongsi jawapan."},
+
+  /* Tambahan sedia ada ringkas */
+  {name:"Think–Pair–Share", purpose:"Aktifkan pengetahuan sedia ada", steps:"Fikir sendiri → berpasangan → kongsi kelas."},
+  {name:"Numbered Heads Together", purpose:"Tanggungjawab bersama", steps:"Bincang kumpulan → nombor dipanggil bentang jawapan."},
+  {name:"Round Robin", purpose:"Giliran idea seimbang", steps:"Giliran setiap ahli menyumbang idea satu demi satu."},
+  {name:"Rally Coach", purpose:"Rakan jurulatih", steps:"Seorang buat tugasan, seorang membimbing; tukar peranan."},
+  {name:"Gallery Walk", purpose:"Maklum balas rakan", steps:"Pamer hasil → lawatan kumpulan lain → komen & tanda."},
+  {name:"Jigsaw", purpose:"Saling bergantung", steps:"Pakar topik kecil → balik kumpulan rumah → mengajar rakan."},
+  {name:"Talking Chips", purpose:"Kesamarataan suara", steps:"Setiap ahli ada cip; bercakap bila letak cip."},
+  {name:"Inside–Outside Circle", purpose:"Pertukaran pantas", steps:"Dua bulatan saling bertanya → pusing & tukar pasangan."},
+  {name:"Trade-A-Problem", purpose:"Selesaikan masalah", steps:"Cipta masalah → tukar kumpulan → selesaikan → pulangkan."},
+  {name:"Role-Play", purpose:"Aplikasi situasi", steps:"Lakon peranan → refleksi."},
+  {name:"Debat Mini", purpose:"Fikir kritikal", steps:"Bahagi pro/kon → hujah ringkas."},
+  {name:"Fishbowl", purpose:"Pemerhatian & refleksi", steps:"Kumpulan kecil berbincang, yang lain memerhati dengan rubrik."}
+];
+
+/* ====== Pemetaan CL Disaran mengikut Unit ====== */
+const CL_RECO_MAP = {
+  "J1": ["Round Robin","Rally Coach","Gallery Walk","Saya-Kongsi-Sepakat (Mine-And-Combine)"],
+  "J2": ["Kongsi-Bergilir (Share-N-Turns)","Saya-Dua-Semua (One-Two-Group)","Lihat-Fikir-Komen (Look-Think-Comment)","Inside–Outside Circle"],
+  "J3": ["Think–Pair–Share","Round Robin","Kad-Cabaran (Team-Card-Challenge)","Soal-Dan-Bimbing (Question-N-Coach)"],
+  "J4": ["Think–Pair–Share","Utara-Selatan (North-To-South)","4-Paksi-Pendapat (News-And-Views)","Numbered Heads Together"],
+  "J5": ["Kongsi-Bergilir (Share-N-Turns)","Round Robin","Rally Coach","Trade-A-Problem"],
+  "J6": ["Rally Coach","Round Robin","Kredit-Berbual (Token-Talk-Time)","Soal-Dan-Bimbing (Question-N-Coach)"],
+  "J7": ["Rally Coach","Gallery Walk","Fishbowl","Tulis-Cepat² (Idea-Rush)"],
+  "J8": ["Misi-Memburu (On-A-Mission)","Role-Play","Kotak-Ilmu (Find-A-Treasure)","Saya-Kongsi-Sepakat (Mine-And-Combine)"],
+  "J9": ["Think–Pair–Share","Kongsi-Pendapat (Show-Your-View)","Utara-Selatan (North-To-South)","Kredit-Berbual (Token-Talk-Time)"],
+  "K1": ["Kredit-Berbual (Token-Talk-Time)","Utara-Selatan (North-To-South)","4-Paksi-Pendapat (News-And-Views)","Role-Play"],
+  "K2": ["Kongsi-Bergilir (Share-N-Turns)","Saya-Dua-Semua (One-Two-Group)","Trade-A-Problem","Saya-Kongsi-Sepakat (Mine-And-Combine)"],
+  "K3": ["Soal-Dan-Bimbing (Question-N-Coach)","Misi-Memburu (On-A-Mission)","Gallery Walk","Think–Pair–Share"]
+};
+
+/* ====== Bank Aktiviti (umum) ====== */
+const AKTIVITI_LIST = [
+ "Stesen Kecergasan (FITT)","Permainan Ubah Suai 4v4 (Bola Sepak/Bola Jaring)","Rutin Berirama 8 Kiraan",
+ "Frisbee Rekreasi Selamat","Sepak Raga Ratus Asas","Persembahan Gimnastik Ringkas",
+ "Latihan Servis & Rally (Badminton/Bola Tampar)","Drill Hantaran/Dribel Kon (Bola Sepak)","Mini Olahraga (Pecut/Relay/Lompat/Lontar)",
+ "Bedah Label Makanan","Role-play Senario PEERS","Simulasi DRABC & Pertolongan Cemas"
+];
+
+const KATA_KERJA = ["menyiasat","menjelaskan","menganalisis","meneroka","mentafsir","mengaplikasi","membina","membezakan","menjustifikasi","menyelesaikan","mengira","merumuskan"];
+
+/* =============== Util & Auto-Build =============== */
+const el = id => document.getElementById(id);
+function option(v,t){const o=document.createElement('option');o.value=v;o.textContent=t;return o}
+function listFromSelect(sel){ return Array.from(sel.selectedOptions).map(o=>o.value); }
+function pick(src,n){ const arr=[...src]; const out=[]; n=Math.min(n,arr.length); while(out.length<n){ const i=Math.floor(Math.random()*arr.length); out.push(arr.splice(i,1)[0]); } return out; }
+function greet(){const g=el('greeting').value,hr=new Date().getHours();if(g==='pagi'||(g==='auto'&&hr<12))return"Selamat pagi dan Salam Sejahtera,";if(g==='petang'||(g==='auto'&&hr<18))return"Selamat petang dan Salam Sejahtera,";if(g==='sejahtera')return"Salam Sejahtera,";return"Selamat malam dan Salam Sejahtera,";}
+function lowerFirst(s){return s? s.charAt(0).toLowerCase()+s.slice(1) : s;}
+function getCLByNames(names){ const map = new Map(CL_LIBRARY.map(x=>[x.name,x])); return names.map(n=>map.get(n)).filter(Boolean); }
+function getRecommendedCLNames(unit){ return CL_RECO_MAP[unit] || []; }
+
+/* Objektif & Kriteria dari SP */
+function buildObjectivesFromSP(spList,max=5){
+  const uniq = new Set(), out=[];
+  for(const sp of spList){
+    let d = (sp.desc||'').replace(/\s+/g,' ').trim();
+    if(!d) continue;
+    d = lowerFirst(d);
+    const line = `Murid dapat ${d}.`;
+    if(!uniq.has(line)){ uniq.add(line); out.push(line); }
+    if(out.length>=max) break;
+  }
+  return out.length? out : ["Murid dapat mencapai hasil pembelajaran yang ditetapkan melalui SP yang dipilih."];
+}
+function buildCriteriaFromSP(spList){
+  const lines=[]; const add=t=>{if(t && !lines.includes(t))lines.push(t)};
+  (spList||[]).forEach(sp=>{
+    const t = (sp.desc||'').toLowerCase(); const tag = sp.code?`(${sp.code})`:'';
+    if(/rutin|mereka cipta|taktik|strategi|persembahan|menu|kempen/.test(t)) add(`Menghasilkan persembahan/penyelesaian/taktik/artefak berkesan ${tag}.`);
+    if(/melakukan|melaksana|menggunakan|servis|pukulan|lari|lempar|imbangan|putaran|hambur|gerak|drabc|rawat|mengurus/.test(t)) add(`Melakukan kemahiran/prosedur dengan urutan yang betul ${tag}.`);
+    if(/menjelaskan|menentukan|memilih|konsep|prinsip|label|komposisi|pinggan/.test(t)) add(`Memberi penjelasan ringkas tentang konsep/prinsip yang digunakan ${tag}.`);
+    if(/peraturan|keselamatan|peralatan|tempat|risiko/.test(t)) add(`Mematuhi peraturan & amalan keselamatan sepanjang aktiviti ${tag}.`);
+    if(/berpasukan|komunikasi|kumpulan|peranan|galakan|positif|bersih|persetujuan|hormat/.test(t)) add(`Menunjukkan kerjasama, komunikasi & etika/sikap positif ${tag}.`);
+  });
+  add(`Menunjukkan P (prosedur tepat), K (penjelasan konsep) dan A (sikap/etika) semasa aktiviti.`);
+  return lines;
+}
+
+/* === FIX MISSING HELPERS === */
+function getSelectedSP(){
+  const unit = el('unit').value;
+  const d = DSKP[unit]; if(!d) return [];
+  const res=[];
+  Object.values(d.sks).forEach(sk=>{
+    (sk.sp||[]).forEach(sp=>{
+      const cb = el(`sp_${sp.code}`);
+      if(cb && cb.checked) res.push(sp);
+    });
+  });
+  return res;
+}
+function autoFillOKFromSP(){
+  const spSel = getSelectedSP();
+  if(spSel.length){
+    el('objektif').value = buildObjectivesFromSP(spSel,5).map((x,i)=>`${i+1}. ${x}`).join('\n');
+    el('kejayaan').value = buildCriteriaFromSP(spSel).map((x,i)=>`${i+1}. ${x}`).join('\n');
+  }else{
+    el('objektif').value = '';
+    el('kejayaan').value = '';
+  }
+}
+
+/* Init */
+let generated = false;
+function init(){
+  try{
+    populateUnits(); // default: PJ
+    el('komponen').addEventListener('change', populateUnits);
+    el('unit').addEventListener('change', ()=>{ renderSKSP(); autoFillOKFromSP(); populateCLForUnit(); renderSuggestions(); });
+
+    el('aktiviti').innerHTML=''; AKTIVITI_LIST.forEach(x=>el('aktiviti').appendChild(option(x,x)));
+
+    renderSuggestions(); el('resuggest').addEventListener('click', renderSuggestions);
+
+    el('gen').addEventListener('click', ()=>{ generateRPH(); generated=true; el('locked').classList.add('hidden'); el('output').classList.remove('hidden'); el('output').scrollIntoView({behavior:'smooth', block:'start'}); });
+    el('btnWord').addEventListener('click', ()=>{ if(!generated){ alert('Sila tekan "Jana RPH" dahulu.'); return; } downloadWord(); });
+
+    populateCLForUnit();
+  }catch(err){ console.error(err); alert('Ralat permulaan: '+err.message); }
+}
+
+/* Papar Unit ikut Komponen */
+function populateUnits(){
+  const comp = el('komponen').value || 'PJ';
+  const unitSel = el('unit'); unitSel.innerHTML='';
+  const keys = Object.keys(DSKP).filter(k => comp==='PJ' ? k.startsWith('J') : k.startsWith('K')).sort((a,b)=>{
+    const na=parseInt(a.replace(/\D/g,''))||0, nb=parseInt(b.replace(/\D/g,''))||0; return na-nb;
+  });
+  keys.forEach(k=> unitSel.appendChild(option(k, DSKP[k].section)));
+  unitSel.value = keys[0] || '';
+  renderSKSP(); autoFillOKFromSP(); populateCLForUnit(); renderSuggestions();
+}
+
+/* SK/SP rendering */
+function renderSKSP(){
+  const wrap = el('sksp'); wrap.innerHTML='';
+  const unit = el('unit').value;
+  const d = DSKP[unit];
+  if(!d){ wrap.innerHTML='<div class="muted">Unit tidak ditemui.</div>'; return; }
+
+  Object.entries(d.sks).forEach(([skCode, sk])=>{
+    const fs = document.createElement('fieldset');
+    const lg = document.createElement('legend'); lg.textContent = `${skCode} — ${sk.title}`; fs.appendChild(lg);
+
+    const skRow = document.createElement('div'); skRow.className='sk-row';
+    const skCb = document.createElement('input'); skCb.type='checkbox'; skCb.id=`cb_${skCode}`; skCb.checked=true;
+    const skLbl= document.createElement('label'); skLbl.htmlFor=skCb.id; skLbl.textContent='Pilih semua SP di bawah SK ini';
+    skRow.appendChild(skCb); skRow.appendChild(skLbl); fs.appendChild(skRow);
+
+    const list = document.createElement('div'); list.className='list';
+    (sk.sp||[]).forEach(sp=>{
+      const row=document.createElement('div'); row.className='sp-row';
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.id=`sp_${sp.code}`; cb.checked=true;
+      const lbl= document.createElement('label'); lbl.className='sp-label'; lbl.htmlFor=cb.id;
+      lbl.innerHTML=`<span class="pill">${sp.code}</span> ${sp.desc}`;
+      row.appendChild(cb); row.appendChild(lbl); list.appendChild(row);
+    });
+    skCb.addEventListener('change',()=>{list.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=skCb.checked); autoFillOKFromSP();});
+    fs.appendChild(list);
+    wrap.appendChild(fs);
+  });
+
+  wrap.addEventListener('change', e=>{ if(e.target && e.target.type==='checkbox') autoFillOKFromSP(); });
+}
+
+/* ============ CL: Auto-disaran ikut Unit (optgroup Recommended + Others) ============ */
+function populateCLForUnit(){
+  const unit = el('unit').value;
+  const select = el('cl');
+  const reco = new Set(getRecommendedCLNames(unit));
+  select.innerHTML='';
+
+  const ogReco = document.createElement('optgroup'); ogReco.label = 'Disaran untuk unit ini';
+  const ogOthers = document.createElement('optgroup'); ogOthers.label = 'Lain-lain';
+
+  CL_LIBRARY.forEach(x=>{
+    const opt = option(x.name, x.name);
+    opt.title = `${x.purpose} — ${x.steps}`;
+    if(reco.has(x.name)) ogReco.appendChild(opt); else ogOthers.appendChild(opt);
+  });
+
+  if(ogReco.children.length){
+    select.appendChild(ogReco);
+    select.appendChild(ogOthers);
+  }else{
+    CL_LIBRARY.forEach(x=> { const opt=option(x.name, x.name); opt.title=`${x.purpose} — ${x.steps}`; select.appendChild(opt); });
+  }
+}
+
+/* Cadangan dinamik (aktiviti & CL — utamakan yang disaran) */
+function renderSuggestions(){
+  try{
+    const box = el('suggestions');
+    const acts = pick(AKTIVITI_LIST, 6);
+
+    const unit = el('unit').value;
+    const recoNames = getRecommendedCLNames(unit);
+    const byName = new Map(CL_LIBRARY.map(x=>[x.name,x]));
+    const recoCL = recoNames.map(n=>byName.get(n)).filter(Boolean);
+    const others = CL_LIBRARY.filter(x=>!recoNames.includes(x.name));
+
+    const cls = [
+      ...pick(recoCL, Math.min(3, recoCL.length)),
+      ...pick(others, 4)
+    ].slice(0,4);
+
+    box.innerHTML = `
+      <div class="suggest">
+        <h4>Aktiviti Menarik</h4>
+        <ul>${acts.map(x=>`<li>${x}</li>`).join('')}</ul>
+      </div>
+      <div class="suggest">
+        <h4>Struktur Koperatif Dicadang</h4>
+        <ul>${cls.map(x=>`<li><b>${x.name}</b> — ${x.purpose}</li>`).join('')}</ul>
+      </div>`;
+  }catch(err){ console.error(err); }
+}
+
+/* Huraian Auto */
+function autoInduksi(topic){
+  return [
+    `${greet()} guru memaklumkan objektif dan kriteria kejayaan.`,
+    `Guru mempamerkan contoh sebenar berkait topik <b>${topic}</b> dan mengemukakan soalan pencetus minda.`,
+    `Aktiviti pembuka: <i>Think–Pair–Share</i> selama 3–5 minit untuk mengaktifkan pengetahuan sedia ada murid.`
+  ];
+}
+function autoAktiviti(topic, clNames, aktiviti){
+  const clTxt = clNames.length? clNames.join(', '): 'struktur koperatif yang bersesuaian';
+  const actTxt = aktiviti.length? aktiviti.join('; '): 'latihan berfasa daripada mudah ke mencabar';
+  return [
+    `Murid bekerja dalam kumpulan kecil menggunakan <b>${clTxt}</b>.`,
+    `Aktiviti utama: <b>${actTxt}</b> bertemakan <b>${topic}</b>. Guru memodelkan contoh dan sediakan <i>scaffold</i>.`,
+    `Kriteria kejayaan (P, K, A): ketepatan prosedur, penjelasan lisan/bertulis, kerjasama & etika.`,
+    `Pentaksiran formatif: pemerhatian, semakan rakan sebaya, mini-kuiz / tiket keluar.`
+  ];
+}
+function autoPenutup(topic){
+  const kk = [...KATA_KERJA].sort(()=>Math.random()-0.5).slice(3,6);
+  return [
+    `Kelas merumuskan dapatan dan kaitkan dengan gaya hidup sihat.`,
+    `Guru menekankan keselamatan, nilai dan ${kk[0]}, ${kk[1]} serta ${kk[2]} idea teras topik <b>${topic}</b>.`,
+    `Tugasan ringkas/pengayaan diberi mengikut tahap; guru maklumkan hala tuju seterusnya.`
+  ];
+}
+function autoTerbeza(topic){
+  return {
+    pemulihan:[
+      `Stesen kemahiran bertahap untuk topik <b>${topic}</b> dengan demonstrasi & bantuan rakan.`,
+      `Pengubahsuaian saiz gelanggang/peralatan dan kadar ulangan.`,
+      `Rally Coach: semak proses, bukan jawapan semata-mata.`
+    ].join(' '),
+    pengayaan:[
+      `Cabaran taktikal/rekabentuk rutin/analisis video yang menghubungkan <b>${topic}</b> dengan unit lain.`,
+      `Cipta-soalan atau variasi permainan dan jelaskan strategi; sertakan justifikasi.`,
+      `Gunakan teknologi mudah (timer/nadi/klip video) jika sesuai.`
+    ].join(' '),
+    khas:[
+      `Paparan besar/ikon; arahan langkah ringkas.`,
+      `Pilihan aktiviti setara matlamat; masa fleksibel & rehat mikro.`,
+      `Penilaian alternatif: lisan/video pendek/gambar langkah kerja.`
+    ].join(' ')
+  }
+}
+
+/* 23 Elemen RPH */
+function generateRPH(){
+  const u = el('unit').value;
+  const d = DSKP[u];
+  if(!d){ alert('Sila pilih unit yang sah.'); return; }
+  const meta = META[u] || {};
+  const topic = d.section;
+
+  // SP terpilih
+  const selected=[]; const selectedSK = new Map();
+  Object.entries(d.sks).forEach(([skCode,sk])=>{
+    const spSel=[];
+    (sk.sp||[]).forEach(sp=>{
+      const cb=el(`sp_${sp.code}`);
+      if(cb && cb.checked) spSel.push(sp);
+    });
+    if(spSel.length){ selected.push({skCode, skTitle: sk.title, sp: spSel}); selectedSK.set(skCode, sk.title); }
+  });
+
+  // Objektif/Kriteria
+  const spAll = selected.flatMap(s=>s.sp);
+  const objList = (el('objektif').value||'').trim() ? (el('objektif').value||'').split('\n').map(x=>x.trim()).filter(Boolean) : buildObjectivesFromSP(spAll,5);
+  const kejList = (el('kejayaan').value||'').trim() ? (el('kejayaan').value||'').split('\n').map(x=>x.trim()).filter(Boolean) : buildCriteriaFromSP(spAll);
+
+  // Lain-lain
+  const pengetahuan = (el('pengetahuan').value||'').trim();
+  const clSelectedNames = listFromSelect(el('cl'));
+  const clDetails = getCLByNames(clSelectedNames);
+  const aktiviti = listFromSelect(el('aktiviti'));
+  const H_induksi = autoInduksi(topic);
+  const H_aktiviti = autoAktiviti(topic, clSelectedNames, aktiviti);
+  const H_penutup = el('penutup').value? [el('penutup').value]: autoPenutup(topic);
+
+  const T_auto = autoTerbeza(topic);
+  const pemulihan = (el('pemulihan').value||T_auto.pemulihan);
+  const pengayaan  = (el('pengayaan').value||T_auto.pengayaan);
+  const khas       = (el('khas').value||T_auto.khas);
+
+  const list = a => `<ul>${(a||[]).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const pills = a => (a||[]).map(x=>`<span class="pill">${x}</span>`).join('');
+
+  const skHTML = [...selectedSK.entries()].map(([code,title])=>`<li>${code} — ${title}</li>`).join('');
+  const spHTML = selected.flatMap(item=>item.sp.map(s=>`<li>(${s.code}) ${s.desc}</li>`)).join('');
+
+  const clTable = clDetails.length ? `
+    <table>
+      <thead><tr><th>Struktur (BM/EN)</th><th>Tujuan</th><th>Langkah Utama</th></tr></thead>
+      <tbody>${clDetails.map(x=>`<tr><td>${x.name}</td><td>${x.purpose}</td><td>${x.steps}</td></tr>`).join('')}</tbody>
+    </table>` : list(['(Tiada — pilih beberapa struktur CL di panel kiri)']);
+
+  const html = `
+    <h2>RANCANGAN PENGAJARAN HARIAN (RPH)</h2>
+    <p><b>1. Mata Pelajaran:</b> ${el('mataPelajaran').value||'PJPK'}</p>
+    <p><b>2. Kelas:</b> ${el('kelas').value||'Tingkatan 1'}</p>
+    <p><b>3. Tarikh / Hari:</b> ${el('tarikh').value||'__________'}</p>
+    <p><b>4. BIDANG/UNIT:</b> ${topic}</p>
+    <p><b>5. Bilangan Pelajar:</b> ${el('bilPelajar').value||'__________'}</p>
+    <p><b>6. Masa:</b> ${el('masa').value||'60'} minit <span class="tag">${el('jam').value?('• Operasi: '+el('jam').value):''}</span></p>
+    <p><b>7. Standard Kandungan:</b></p>
+    <ul>${skHTML || '<li>(Sila pilih sekurang-kurangnya satu SK)</li>'}</ul>
+    <p><b>8. Standard Pembelajaran (SP dipilih):</b></p>
+    <ul>${spHTML || '<li>(Sila tandakan SP yang diajar)</li>'}</ul>
+
+    <p><b>9. Objektif Pembelajaran:</b> ${list(objList)}</p>
+    <p><b>10. Kriteria Kejayaan:</b> ${list(kejList)}</p>
+
+    <p><b>11. Pengetahuan Sedia Ada Murid:</b></p>
+    <ul>${(pengetahuan? pengetahuan.split('\\n').map(x=>`<li>${x}</li>`).join(''):'<li>- Pengalaman asas aktiviti fizikal/permainan dan istilah keselamatan.</li>')}</ul>
+
+    <p><b>12. Nilai Murni:</b> ${pills(meta.nilai)}</p>
+    <p><b>13. Elemen Merentas Kurikulum:</b> ${pills(meta.emk)}</p>
+    <p><b>14. KBAT:</b> ${pills(meta.kbat)}</p>
+    <p><b>15. Aspirasi Murid:</b> ${meta.aspirasi||''}</p>
+    <p><b>16. Konsep/Perbendaharaan Kata:</b> ${pills(meta.konsep)}</p>
+    <p><b>17. Bahan/Peralatan:</b> ${list(meta.bahan)}</p>
+    <p><b>18. Set Induksi:</b> ${list(H_induksi)}</p>
+    <p><b>18A. Pendekatan Koperatif (CL) — Butiran:</b></p>
+    ${clTable}
+    <p><b>19. Aktiviti Utama:</b></p>
+    <ul>
+      <li><b>Struktur Koperatif (dipilih):</b> ${clSelectedNames.join(', ')||'-'}</li>
+      <li><b>Aktiviti Utama:</b> ${aktiviti.join('; ')||'-'}</li>
+      ${H_aktiviti.map(x=>`<li>${x}</li>`).join('')}
+    </ul>
+    <p><b>20. Penutup:</b> ${list(H_penutup)}</p>
+    <p><b>21. Refleksi Guru:</b> ${el('refleksi').value||'Catat keberhasilan, murid yang perlu pemulihan/pengayaan, penambahbaikan PdP seterusnya.'}</p>
+    <p><b>22. Tindakan Susulan:</b></p>
+    ${list([`<b>Pemulihan:</b> ${pemulihan}`, `<b>Pengayaan:</b> ${pengayaan}`, `<b>Keperluan Khas:</b> ${khas}`])}
+    <p style="color:#6b7280"><i>Rujukan: DSKP KSSM PJPK Tingkatan 1.</i></p>
+  `;
+  el('output').innerHTML = html;
+}
+
+/* ====== Meta per Unit ====== */
+const META = {
+  "J1":{nilai:["Kerjasama","Disiplin"], emk:["Keselamatan","TMK"], kbat:["Mencipta","Menganalisis"], aspirasi:"Membina fleksibiliti, imbangan & kawalan tubuh melalui rutin gimnastik.", konsep:["Imbangan","Putaran","Lantunan","Bentuk badan"], bahan:["Tikar gim","Kon","Pembesar suara","Muzik"]},
+  "J2":{nilai:["Keyakinan","Kreativiti"], emk:["Estetika","TMK"], kbat:["Mencipta"], aspirasi:"Mengolah pergerakan berirama mengikut muzik.", konsep:["Beat","Formasi","Transisi"], bahan:["Pembesar suara","Kain reben"]},
+  "J3":{nilai:["Kerjasama","Hormati Peraturan"], emk:["Keselamatan"], kbat:["Menilai","Menganalisis"], aspirasi:"Aplikasi prinsip ruang & sokongan dalam bola sepak.", konsep:["Ruang","Sokongan","Peralihan"], bahan:["Bola","Kon","Bib"]},
+  "J4":{nilai:["Disiplin","Keselamatan"], emk:["Keselamatan"], kbat:["Aplikasi"], aspirasi:"Kemahiran & peraturan bola jaring.", konsep:["Ruang","Marking","Sokongan"], bahan:["Bola jaring","Gelung","Bib"]},
+  "J5":{nilai:["Adil","Tekal"], emk:["Keselamatan"], kbat:["Aplikasi"], aspirasi:"Servis dan permainan bola tampar yang teratur.", konsep:["Servis","Set","Rotasi"], bahan:["Bola tampar","Jaring mudah alih","Kon"]},
+  "J6":{nilai:["Usaha","Teknik"], emk:["Keselamatan"], kbat:["Aplikasi"], aspirasi:"Pukulan badminton berarah & berpenempatan.", konsep:["Servis","Clear","Drop/Drive"], bahan:["Raket","Shuttle","Jaring"]},
+  "J7":{nilai:["Usaha","Ketelitian"], emk:["STEM"], kbat:["Menganalisis"], aspirasi:"Peningkatan teknik & keselamatan acara padang/trek.", konsep:["Irama langkah","Sudut pelepasan"], bahan:["Pagar","Tanda aras","Besi/peluru"]},
+  "J8":{nilai:["Prihatin","Kerjasama"], emk:["Keselamatan","Patriotisme"], kbat:["Menyelesaikan masalah"], aspirasi:"Hargai rekreasi & tradisi sambil aktif.", konsep:["Navigasi","Peraturan","Strategi"], bahan:["Kon","Frisbee","Alatan tradisi"]},
+  "J9":{nilai:["Amanah","Disiplin"], emk:["TMK","Kesihatan"], kbat:["Menilai"], aspirasi:"Amalkan latihan komponen kecergasan untuk kesejahteraan.", konsep:["Aerobik","Kekuatan","Kelenturan","Daya tahan"], bahan:["Tali skipping","Mat","Timer"]},
+  "K1":{nilai:["Bertanggungjawab","Empati"], emk:["Keselamatan","Kewangan"], kbat:["Membuat keputusan"], aspirasi:"Kecekapan psikososial & literasi kesihatan remaja.", konsep:["Komunikasi","Persetujuan","Risiko"], bahan:["Kad senario","Carta keputusan"]},
+  "K2":{nilai:["Kesedaran","Disiplin"], emk:["Kesihatan"], kbat:["Menilai"], aspirasi:"Pilihan makan bijak & perancangan menu sihat.", konsep:["Pinggan Sihat","Label","Kalori"], bahan:["Contoh label","Pinggan SukuSukuSeparuh"]},
+  "K3":{nilai:["Prihatin","Cekap"], emk:["Keselamatan"], kbat:["Aplikasi"], aspirasi:"Tindak balas cemas asas (DRABC) & rujukan bantuan.", konsep:["DRABC","Pendarahan","Terseliuh","Haba"], bahan:["Kit PC","Kad langkah"]}
+};
+
+/* Export Word */
+function toWordHTML(inner){
+  const head='<!DOCTYPE html><html><head><meta charset="utf-8"><title>RPH</title><style>body{font-family:Calibri,Arial,sans-serif}h2{margin:0 0 8px}p{margin:6px 0}ul{margin:6px 0 6px 18px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;vertical-align:top}th{background:#eef2ff}.tag{border:1px solid #cbd5e1;border-radius:999px;padding:1px 6px;font-size:11px;color:#111}</style></head><body>';
+  return head+inner+'</body></html>';
+}
+function downloadWord(){
+  const src = toWordHTML(el('output').innerHTML||'');
+  const blob = new Blob(['\ufeff',src],{type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='RPH_PJPK_T1_V9_6.doc';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
